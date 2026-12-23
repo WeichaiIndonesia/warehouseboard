@@ -117,6 +117,8 @@
     .left{position:static;max-height:none;overflow:visible}
     .pvcard{position:sticky;top:0}
   }
+  .clearbtn{color:#b3261e;border-color:#f1c4c3}
+  .clearbtn.arm,.clearbtn.arm:hover{background:#d9534f;border-color:#d9534f;color:#fff}
 </style>
 </head>
 <body>
@@ -133,6 +135,7 @@
         <button type="button" class="sm" data-lang="id">ID</button>
       </div>
       <div class="layoutbtns">
+        <button id="clearAll" class="sm clearbtn" type="button" data-i18n="clearAll">Clear all</button>
         <button id="saveProj" class="sm" type="button" data-i18n="saveProj">Save project</button>
         <button id="openProj" class="sm" type="button" data-i18n="openProj">Open project…</button>
         <input id="projFile" type="file" accept=".json,application/json" hidden>
@@ -396,7 +399,7 @@
       </div>
     </section>
   </div>
-  <footer class="wm">Weichai · OOH26OSN <span class="ver">· v4.1 · 2026-12-23</span></footer>
+  <footer class="wm">Weichai · OOH26OSN <span class="ver">· v4.2 · 2026-12-23</span></footer>
 </div>
 
 <script id="fHos" type="application/octet-stream">eNrMfQd8FNX2/72zm91sSUhvhGSTkEILISEhlID0XkRERZGuqLAzQ1MsgIgKPgso+pBnwcZTRJ8FeYrYELvyFFFRUREVUVERUYqQ/X/vdybJbkgAffp+f/jc
@@ -63238,6 +63241,9 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
     fontsLoading: ['Loading fonts…', '正在加载字体…', 'Memuat font…'],
     fontsOk: ['Fonts loaded ✓', '字体已加载 ✓', 'Font siap ✓'],
     fontErr: ['Font error: ', '字体错误：', 'Error font: '],
+    clearAll: ['Clear all', '全部清空', 'Kosongkan semua'],
+    clearConfirm: ['Sure? Click again', '确定吗？再点一次', 'Yakin? Klik lagi'],
+    cleared: ['Cleared. Settings and panel layout are kept.', '已清空。设置和面板布局保持不变。', 'Sudah dikosongkan. Pengaturan dan susunan panel tetap.'],
     saveProj: ['Save project', '保存项目', 'Simpan proyek'],
     openProj: ['Open project…', '打开项目…', 'Buka proyek…'],
     projSaved: ['Project saved (list + settings).', '项目已保存（列表 + 设置）。', 'Proyek tersimpan (daftar + pengaturan).'],
@@ -64340,14 +64346,14 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
   /* ======================= language ======================= */
   function setLang(l){
     LANG = l; try{ localStorage.setItem('wb_lang', l); }catch(e){}
-    applyLang(); showPreview(pvOn); showFontState(); syncGridHint(); syncSizeUI(); refresh();
+    applyLang(); showPreview(pvOn); showFontState(); syncGridHint(); disarmClear(); syncSizeUI(); refresh();
     if(!$('batchOut').hidden) build(true);
     if(imp && !$('impBox').hidden) impCols();
   }
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.getAttribute('data-lang')); }); });
 
   /* ======================= auto-save draft + project file ======================= */
-  var VERSION = 'v4.1 · 2026-12-23';
+  var VERSION = 'v4.2 · 2026-12-23';
   var draftTimer = 0;
   function saveDraft(){
     clearTimeout(draftTimer);
@@ -64388,6 +64394,25 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
     var dr = JSON.parse(localStorage.getItem('wb_draft') || 'null');
     if(dr){ $('name').value = dr.name || ''; $('zcode').value = dr.zcode || ''; $('list').value = dr.list || ''; restoredList = !!(dr.list || '').trim(); }
   }catch(e){}
+
+  /* ======================= clear all (two-step confirm on the button) ======================= */
+  var clearTimer = 0;
+  function disarmClear(){ var b = $('clearAll'); clearTimeout(clearTimer); b.classList.remove('arm'); b.textContent = T('clearAll'); }
+  $('clearAll').addEventListener('click', function(){
+    var b = $('clearAll');
+    if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = T('clearConfirm'); clearTimer = setTimeout(disarmClear, 4000); return; }
+    disarmClear();
+    clearContent();
+    setStatus(T('cleared'));
+  });
+  function clearContent(){
+    $('name').value = ''; $('zcode').value = ''; $('list').value = ''; $('range').value = ''; batch = [];
+    if(editIdx >= 0){ editIdx = -1; $('editBar').hidden = true; }
+    $('batchOut').hidden = true; $('impBox').hidden = true;
+    clearTimeout(draftTimer);
+    try{ localStorage.setItem('wb_draft', JSON.stringify({name: '', zcode: '', list: ''})); }catch(e){}
+    refresh();
+  }
 
   /* ======================= settings events ======================= */
   function onSettings(){
