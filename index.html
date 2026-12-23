@@ -118,7 +118,12 @@
     .pvcard{position:sticky;top:0}
   }
   .clearbtn{color:#b3261e;border-color:#f1c4c3}
-  .clearbtn.arm,.clearbtn.arm:hover{background:#d9534f;border-color:#d9534f;color:#fff}
+  .modal{position:fixed;inset:0;background:rgba(15,23,50,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .mcard{background:#fff;border-radius:18px;padding:24px 26px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(15,23,50,.3)}
+  .mcard h3{margin:0 0 8px;font-size:18px;color:var(--navy)}
+  .mcard p{margin:0;color:var(--ink);font-size:14px;line-height:1.55}
+  .mbtns{justify-content:flex-end;margin-top:20px}
+  button.dangerfill,button.dangerfill:hover{background:#d9534f;border-color:#d9534f;color:#fff}
 </style>
 </head>
 <body>
@@ -399,7 +404,17 @@
       </div>
     </section>
   </div>
-  <footer class="wm">Weichai · OOH26OSN <span class="ver">· v4.2 · 2026-12-23</span></footer>
+  <div id="clearModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+  <div class="mcard">
+    <h3 id="clearTitle" data-i18n="clearTitle">Clear everything?</h3>
+    <p data-i18n="clearBody">This empties the text, the list and the previews.</p>
+    <div class="btns mbtns">
+      <button id="clearNo" type="button" data-i18n="cancel">Cancel</button>
+      <button id="clearYes" type="button" class="dangerfill" data-i18n="clearYes">Yes, clear all</button>
+    </div>
+  </div>
+</div>
+  <footer class="wm">Weichai · OOH26OSN <span class="ver">· v4.3 · 2026-12-23</span></footer>
 </div>
 
 <script id="fHos" type="application/octet-stream">eNrMfQd8FNX2/72zm91sSUhvhGSTkEILISEhlID0XkRERZGuqLAzQ1MsgIgKPgso+pBnwcZTRJ8FeYrYELvyFFFRUREVUVERUYqQ/X/vdybJbkgAffp+f/jc
@@ -63242,7 +63257,9 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
     fontsOk: ['Fonts loaded ✓', '字体已加载 ✓', 'Font siap ✓'],
     fontErr: ['Font error: ', '字体错误：', 'Error font: '],
     clearAll: ['Clear all', '全部清空', 'Kosongkan semua'],
-    clearConfirm: ['Sure? Click again', '确定吗？再点一次', 'Yakin? Klik lagi'],
+    clearTitle: ['Clear everything?', '确定全部清空？', 'Kosongkan semua?'],
+    clearBody: ['This empties the board text, zone code, the list and the previews. Your settings and panel layout stay. Tip: use Save project first if you may need this list again.', '将清空标识牌文字、区域编号、列表和预览。设置和面板布局保持不变。提示：如果以后还需要这份列表，请先“保存项目”。', 'Ini akan mengosongkan teks papan, kode zona, daftar, dan preview. Pengaturan dan susunan panel tetap. Tips: Simpan proyek dulu kalau daftar ini mungkin dipakai lagi.'],
+    clearYes: ['Yes, clear all', '是的，全部清空', 'Ya, kosongkan'],
     cleared: ['Cleared. Settings and panel layout are kept.', '已清空。设置和面板布局保持不变。', 'Sudah dikosongkan. Pengaturan dan susunan panel tetap.'],
     saveProj: ['Save project', '保存项目', 'Simpan proyek'],
     openProj: ['Open project…', '打开项目…', 'Buka proyek…'],
@@ -64353,7 +64370,7 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.getAttribute('data-lang')); }); });
 
   /* ======================= auto-save draft + project file ======================= */
-  var VERSION = 'v4.2 · 2026-12-23';
+  var VERSION = 'v4.3 · 2026-12-23';
   var draftTimer = 0;
   function saveDraft(){
     clearTimeout(draftTimer);
@@ -64395,16 +64412,14 @@ mTGETsVYM/1WhKkPckQfY6AclWwP/PU8wUP2Xk57udyrrmD/D7WTNR4=</script>
     if(dr){ $('name').value = dr.name || ''; $('zcode').value = dr.zcode || ''; $('list').value = dr.list || ''; restoredList = !!(dr.list || '').trim(); }
   }catch(e){}
 
-  /* ======================= clear all (two-step confirm on the button) ======================= */
-  var clearTimer = 0;
-  function disarmClear(){ var b = $('clearAll'); clearTimeout(clearTimer); b.classList.remove('arm'); b.textContent = T('clearAll'); }
-  $('clearAll').addEventListener('click', function(){
-    var b = $('clearAll');
-    if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = T('clearConfirm'); clearTimer = setTimeout(disarmClear, 4000); return; }
-    disarmClear();
-    clearContent();
-    setStatus(T('cleared'));
-  });
+  /* ======================= clear all (confirmation box) ======================= */
+  function disarmClear(){}
+  function closeClear(){ $('clearModal').hidden = true; document.removeEventListener('keydown', clearKeys); $('clearAll').focus(); }
+  function clearKeys(e){ if(e.key === 'Escape') closeClear(); }
+  $('clearAll').addEventListener('click', function(){ $('clearModal').hidden = false; document.addEventListener('keydown', clearKeys); $('clearNo').focus(); });
+  $('clearNo').addEventListener('click', closeClear);
+  $('clearModal').addEventListener('click', function(e){ if(e.target === $('clearModal')) closeClear(); });
+  $('clearYes').addEventListener('click', function(){ closeClear(); clearContent(); setStatus(T('cleared')); });
   function clearContent(){
     $('name').value = ''; $('zcode').value = ''; $('list').value = ''; $('range').value = ''; batch = [];
     if(editIdx >= 0){ editIdx = -1; $('editBar').hidden = true; }
